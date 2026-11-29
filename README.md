@@ -41,7 +41,12 @@ The libraries in nextbsd-displayserver-support read their configuration from
   (`../../../usr/share/...`), which on NextBSD would resolve from
   `/private/etc/fonts/conf.d` to `/private/usr/share` and dangle. To enable
   or disable a rule, add or remove its link; local rules go in
-  `/etc/fonts/local.conf` (read through `51-local.conf`).
+  `/etc/fonts/local.conf` (read through `51-local.conf`). One file in
+  `conf.d` is NextBSD's own, not a link: `60-nextbsd-generic.conf` makes
+  Inter the `sans-serif`, `serif` and `system-ui` font and JetBrains Mono
+  the `monospace` one, bound strongly. fontconfig's own lists name only
+  fonts NextBSD doesn't ship, and Skia (so WebKit) takes a strong match
+  only.
 - **`/etc/xkb`** — libxkbcommon's extra include path, searched before
   `/usr/share/X11/xkb` for local keymap additions (`rules/`, `symbols/`, ...).
 - **`/etc/libinput`** — libinput's `local-overrides.quirks`.
