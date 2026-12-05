@@ -1,0 +1,13 @@
+name: Check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  channel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package channel and NextBSD.conf agree (nextbsd/nextbsd#799)
+        run: sh ci/check-channel.sh rootfs

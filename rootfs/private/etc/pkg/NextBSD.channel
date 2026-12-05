@@ -1,0 +1,6 @@
+# The NextBSD package channel this system follows: continuous, beta or
+# release (nextbsd/nextbsd#799). Each branch of nextbsd-overlays carries its
+# channel here, and the installer copies it with the rest of /etc. Update.app
+# switches channel by rewriting this file and NextBSD.conf together; no
+# package owns either, so pkg upgrade never changes them.
+continuous
