@@ -12,7 +12,7 @@ touches them — once a system is installed, the administrator owns them
 
 - `rootfs/` — copied onto the image root: `cp -R rootfs/. "$RF"/`
   (`private/etc/*` account + service config, `pam.d/*`, pkg's
-  `pkg.conf` and `pkg/NextBSD.conf`, and the
+  `pkg.conf`, `pkg/NextBSD.conf` and `pkg/NextBSD.channel`, and the
   `boot/loader.conf.d/nextbsd.conf` loader fragment)
 - `iso/` — reserved for the live-ISO boot layer (currently inline in
   `nextbsd/build.sh`; to be migrated here)
@@ -24,6 +24,23 @@ The overlay may hold symlinks; git stores them as links and both `cp -R` and
 `seed.sh` copy them as links, never following them (their targets usually
 belong to a package). Git cannot store an empty directory, so the overlay has
 none.
+
+## Package channel (nextbsd/nextbsd#799)
+
+`/etc/pkg/NextBSD.channel` names the package channel the system follows:
+`continuous`, `beta` or `release`. **Each branch of this repository carries
+its own channel** (`main` is `continuous`), and the installer copies it with
+the rest of `rootfs/`.
+
+`/etc/pkg/NextBSD.conf` points pkg at that channel's release of
+nextbsd-pkg (`<channel>-${MACHINE}`). pkg can't read the channel from
+another file or the environment, so the url spells it out. The two files
+must agree, and `ci/check-channel.sh`, run by this repository's CI on every
+branch and pull request, fails if they don't.
+
+No package owns either file, so `pkg upgrade` never changes the channel.
+Update.app switches it by rewriting both. pkg reads only `*.conf` files in
+`/etc/pkg`, so it ignores `NextBSD.channel`.
 
 ## Display-server configuration (E25)
 
