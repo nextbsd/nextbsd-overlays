@@ -11,3 +11,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Package channel and NextBSD.conf agree (nextbsd/nextbsd#799)
         run: sh ci/check-channel.sh rootfs
+      - name: The file lists match rootfs/ (#43)
+        run: sh ci/check-lists.sh

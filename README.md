@@ -1,24 +1,45 @@
 # nextbsd-overlays
 
-Seed-once, admin-owned system configuration for NextBSD images.
+System configuration files for NextBSD: `/etc`, the boot loader settings and
+the new-account template.
 
-These files are laid onto the image root at **build time** by the image
-assembler (`nextbsd/build.sh`) and the nextbsd-userland CI image assembly.
-They are deliberately **not** owned by any package, so `pkg upgrade` never
-touches them — once a system is installed, the administrator owns them
-(accounts, SSH config, PAM stacks, mounts, …).
+## What updates do with each file
+
+**The system's own files are always replaced by updates. Everything else is
+only added if it's missing** ([#43](https://github.com/nextbsd/nextbsd-overlays/issues/43)).
+
+| Files | New install | Update |
+|---|---|---|
+| On the `system-files` list: the boot settings, fonts, `pkg.conf`, system tables, the new-account template | From the `NextBSD-overlays` package | Replaced |
+| On the `machine-files` list: accounts, groups, `hosts`, `fstab`, the package channel | Copied by the image build | Never touched, never added |
+| Every other file: PAM, SSH, `sudoers`, CUPS, the shells, `sysctl.conf` and so on | Copied by the image build | Added only where it's missing; an existing one is never changed |
+
+nextbsd-pkg builds the `NextBSD-overlays` package from this repository's
+`main`. It owns the first group. Its post-install script adds the third group's
+files where they're missing, from copies it keeps in
+`/usr/share/nextbsd/defaults`, which are also there to compare with.
+
+Local changes to a file that updates replace go elsewhere:
+`/boot/loader.conf.local` for boot settings (not `/boot/loader.conf`, which
+`nextbsd.conf` overrides) and `/etc/fonts/local.conf` for fonts. If someone
+edited one of these files before the package owned it, pkg keeps their copy as
+`<file>.pkgsave`.
+
+A new file in `rootfs/` is in the third group unless it's put on a list.
+`ci/check-lists.sh` checks the lists and prints that group.
 
 ## Layout
 
 - `rootfs/` — copied onto the image root: `cp -R rootfs/. "$RF"/`
+  for the CI image; nextbsd's image build leaves out what the package brought
   (`private/etc/*` account + service config, `pam.d/*`, pkg's
   `pkg.conf`, `pkg/NextBSD.conf` and `pkg/NextBSD.channel`, and the
   `boot/loader.conf.d/nextbsd.conf` loader fragment)
 - `iso/` — reserved for the live-ISO boot layer (currently inline in
   `nextbsd/build.sh`; to be migrated here)
+- `system-files`, `machine-files` — the lists described above
 
-`seed.sh <destroot>` is an only-if-absent variant for a future first-boot
-seed onto an already-populated system; the image build uses a plain `cp -R`.
+`seed.sh <destroot>` copies every file that is absent, by hand, onto a root.
 
 The overlay may hold symlinks; git stores them as links and both `cp -R` and
 `seed.sh` copy them as links, never following them (their targets usually
@@ -56,9 +77,9 @@ The libraries in nextbsd-displayserver-support read their configuration from
   `/usr/share/fontconfig/conf.avail`, the 23 upstream enables by default.
   The links are absolute: fontconfig's own install makes them relative
   (`../../../usr/share/...`), which on NextBSD would resolve from
-  `/private/etc/fonts/conf.d` to `/private/usr/share` and dangle. To enable
-  or disable a rule, add or remove its link; local rules go in
-  `/etc/fonts/local.conf` (read through `51-local.conf`). One file in
+  `/private/etc/fonts/conf.d` to `/private/usr/share` and dangle. Local
+  rules go in `/etc/fonts/local.conf` (read through `51-local.conf`); a link
+  removed from `conf.d` comes back with an update. One file in
   `conf.d` is NextBSD's own, not a link: `60-nextbsd-generic.conf` makes
   Inter the `sans-serif`, `serif` and `system-ui` font and JetBrains Mono
   the `monospace` one, bound strongly. fontconfig's own lists name only
@@ -84,12 +105,8 @@ job must be present exactly when fc-cache is. fc-cache creates
 
 `private/etc/pam.d/loginwindow` is loginwindow's PAM service (from
 [apps-loginwindow](https://github.com/nextbsd/apps-loginwindow)'s
-`pam.d/loginwindow`, which explains its lines). This copy is the one source:
-images get it from here, and a system installed from an older image gets the
-same text from `NextBSD-desktop-apps`' post-install script, which nextbsd-pkg
-builds from this file and which writes it only where `/etc/pam.d/loginwindow`
-is missing (nextbsd/nextbsd#676). The package never owns, replaces or removes
-it.
+`pam.d/loginwindow`, which explains its lines). This copy is the one source.
+Like the other PAM files, it's added where it's missing and never replaced.
 
 ## pkg configuration
 
@@ -97,12 +114,8 @@ NextBSD's pkg (nextbsd-contrib `src/pkg`, patches 0002 and 0003) reads its
 configuration from Darwin's real `/etc` path rather than `/usr/local/etc`:
 
 - **`/etc/pkg.conf`** sets only `IGNORE_OSVERSION = yes`. It does not set
-  `ABI`: pkg reads the ABI from the ELF note of `/usr/bin/uname`, which on
-  NextBSD is branded `FreeBSD` with `__FreeBSD_version` 1501000, so pkg gets
-  `FreeBSD:15:amd64` or `FreeBSD:15:aarch64` (what nextbsd-pkg stamps on
-  its packages) on either architecture, with the running OSVERSION. A
-  pinned `ABI` would need an `OSVERSION` too (pkg otherwise warns on every
-  run) and would tie the file to one architecture.
+  `ABI`: NextBSD's pkg works it out itself, as `NextBSD:27:amd64` or
+  `NextBSD:27:aarch64`.
 - **`/etc/pkg/NextBSD.conf`** is the NextBSD repository,
   `https://github.com/nextbsd/nextbsd-pkg/releases/download/continuous-${MACHINE}`,
   unsigned, priority 100. `${MACHINE}` (amd64, arm64) is NextBSD's pkg
@@ -117,9 +130,8 @@ configuration of its own.
 
 ## Why a separate repo
 
-Config that ships inside a package gets overwritten on upgrade — NextBSD's
-`pkg` marks nothing `@config`, so there is no `.pkgnew` and local edits are
-lost. Pulling the user-editable `/etc` out of the package and seeding it from
-here means an upgrade can never clobber a user's configuration.
+Config that ships as a plain package file is overwritten by every upgrade.
+Keeping all of `/etc` here, with the lists saying which files are the
+system's, means an upgrade can fix those and can't clobber the rest.
 
 Plan / rationale: https://pkgdemon.github.io/nextbsd-overlays-plan.html
