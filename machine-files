@@ -6,5 +6,4 @@ private/etc/fstab
 private/etc/group
 private/etc/hosts
 private/etc/master.passwd
-private/etc/pkg/NextBSD.channel
 private/etc/pkg/NextBSD.conf

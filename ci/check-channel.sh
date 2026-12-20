@@ -1,17 +1,22 @@
 #!/bin/sh
-# check-channel.sh [ROOT]: the package channel in etc/pkg/NextBSD.channel is
-# one of NextBSD's channels, and etc/pkg/NextBSD.conf's url points at that
-# channel's release of nextbsd-pkg (nextbsd/nextbsd#799).
+# check-channel.sh [ROOT] [CHANNEL]: every channel's file in etc/pkg/channels
+# points at that channel's release of nextbsd-pkg, and etc/pkg/NextBSD.conf is
+# a link to one of them, CHANNEL's if given (nextbsd/nextbsd#799).
 set -eu
 R=${1:-rootfs}/private/etc/pkg
-channel=$(grep -v '^[[:space:]]*#' "$R/NextBSD.channel" | grep -v '^[[:space:]]*$' | head -1 | tr -d '[:space:]')
-case "$channel" in
-  continuous|beta|release) ;;
-  *) echo "FAIL: NextBSD.channel names '$channel', not continuous, beta or release" >&2; exit 1 ;;
+WANT=${2:-}
+for c in continuous beta release; do
+  f="$R/channels/$c.conf"
+  [ -f "$f" ] || { echo "FAIL: no $f" >&2; exit 1; }
+  url=$(sed -n 's/^[[:space:]]*url:[[:space:]]*"\(.*\)",*$/\1/p' "$f")
+  want="https://github.com/nextbsd/nextbsd-pkg/releases/download/$c-\${MACHINE}"
+  [ "$url" = "$want" ] || { echo "FAIL: $c.conf's url is '$url', not '$want'" >&2; exit 1; }
+done
+[ -L "$R/NextBSD.conf" ] || { echo "FAIL: NextBSD.conf is not a link" >&2; exit 1; }
+to=$(readlink "$R/NextBSD.conf")
+case "$to" in
+  channels/continuous.conf|channels/beta.conf|channels/release.conf) ;;
+  *) echo "FAIL: NextBSD.conf links to '$to', not a channel's file" >&2; exit 1 ;;
 esac
-n=$(grep -v '^[[:space:]]*#' "$R/NextBSD.channel" | grep -c -v '^[[:space:]]*$')
-[ "$n" -eq 1 ] || { echo "FAIL: NextBSD.channel has $n values; it must have one" >&2; exit 1; }
-url=$(sed -n 's/^[[:space:]]*url:[[:space:]]*"\(.*\)",*$/\1/p' "$R/NextBSD.conf")
-want="https://github.com/nextbsd/nextbsd-pkg/releases/download/${channel}-\${MACHINE}"
-[ "$url" = "$want" ] || { echo "FAIL: NextBSD.conf's url is '$url'; for the $channel channel it must be '$want'" >&2; exit 1; }
-echo "OK: channel $channel, NextBSD.conf points at ${channel}-\${MACHINE}"
+[ -z "$WANT" ] || [ "$to" = "channels/$WANT.conf" ] || { echo "FAIL: NextBSD.conf links to '$to'; this branch's channel is $WANT" >&2; exit 1; }
+echo "OK: NextBSD.conf links to $to"

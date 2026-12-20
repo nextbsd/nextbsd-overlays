@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Package channel and NextBSD.conf agree (nextbsd/nextbsd#799)
-        run: sh ci/check-channel.sh rootfs
+      - name: The package channels (nextbsd/nextbsd#799)
+        run: sh ci/check-channel.sh rootfs "${{ (github.base_ref || github.ref_name) == 'beta' && 'beta' || 'continuous' }}"
       - name: The file lists match rootfs/ (#43)
         run: sh ci/check-lists.sh

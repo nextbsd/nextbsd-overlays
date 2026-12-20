@@ -33,7 +33,7 @@ A new file in `rootfs/` is in the third group unless it's put on a list.
 - `rootfs/` — copied onto the image root: `cp -R rootfs/. "$RF"/`
   for the CI image; nextbsd's image build leaves out what the package brought
   (`private/etc/*` account + service config, `pam.d/*`, pkg's
-  `pkg.conf`, `pkg/NextBSD.conf` and `pkg/NextBSD.channel`, and the
+  `pkg.conf`, `pkg/channels/` and the `pkg/NextBSD.conf` link, and the
   `boot/loader.conf.d/nextbsd.conf` loader fragment)
 - `iso/` — reserved for the live-ISO boot layer (currently inline in
   `nextbsd/build.sh`; to be migrated here)
@@ -48,20 +48,20 @@ none.
 
 ## Package channel (nextbsd/nextbsd#799)
 
-`/etc/pkg/NextBSD.channel` names the package channel the system follows:
-`continuous`, `beta` or `release`. **Each branch of this repository carries
-its own channel** (`main` is `continuous`), and the installer copies it with
-the rest of `rootfs/`.
+`/etc/pkg/channels/` has one complete repository config per channel:
+`continuous.conf`, `beta.conf` and `release.conf`, each pointing at that
+channel's release of nextbsd-pkg (`<channel>-${MACHINE}`). They are system
+files: updates replace them.
 
-`/etc/pkg/NextBSD.conf` points pkg at that channel's release of
-nextbsd-pkg (`<channel>-${MACHINE}`). pkg can't read the channel from
-another file or the environment, so the url spells it out. The two files
-must agree, and `ci/check-channel.sh`, run by this repository's CI on every
-branch and pull request, fails if they don't.
+`/etc/pkg/NextBSD.conf` is a link to one of them, and the link is the only
+record of the channel a computer follows. It is the person's choice, so no
+package contains it. Update.app and `serveradmin update channel` change it.
+pkg follows the link and ignores the `channels` folder. A `NextBSD.conf` that
+is a file of its own, because someone edited it, is left alone.
 
-No package owns either file, so `pkg upgrade` never changes the channel.
-Update.app switches it by rewriting both. pkg reads only `*.conf` files in
-`/etc/pkg`, so it ignores `NextBSD.channel`.
+**Each branch of this repository links to its own channel**: `main` to
+`continuous`, `beta` to `beta`. `ci/check-channel.sh` checks the files and,
+in CI, that the link is the branch's.
 
 ## Display-server configuration (E25)
 
