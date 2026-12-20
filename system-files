@@ -10,5 +10,6 @@ private/etc/gettytab
 private/etc/ld-elf.so.conf
 private/etc/netconfig
 private/etc/pkg.conf
+private/etc/pkg/channels/*.conf
 private/etc/rpc
 usr/share/skel/dot.*
