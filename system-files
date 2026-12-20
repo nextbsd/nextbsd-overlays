@@ -1,0 +1,14 @@
+# The system's own files: the NextBSD-overlays package (nextbsd-pkg) owns
+# them, so every update replaces them (#43). Paths are relative to rootfs/ and
+# may be shell patterns. Every other file in rootfs/ is the person's: an
+# update adds it only where it is missing, and never when machine-files lists
+# it.
+boot/loader.conf.d/nextbsd.conf
+private/etc/fonts/fonts.conf
+private/etc/fonts/conf.d/*
+private/etc/gettytab
+private/etc/ld-elf.so.conf
+private/etc/netconfig
+private/etc/pkg.conf
+private/etc/rpc
+usr/share/skel/dot.*

@@ -1,0 +1,10 @@
+# The computer's own data: only the image build puts these down. No package
+# contains them, and an update never adds or changes them (#43). Paths are
+# relative to rootfs/ and may be shell patterns.
+Local/Library/DirectoryServices/*
+private/etc/fstab
+private/etc/group
+private/etc/hosts
+private/etc/master.passwd
+private/etc/pkg/NextBSD.channel
+private/etc/pkg/NextBSD.conf
