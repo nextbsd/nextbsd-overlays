@@ -15,7 +15,7 @@ sshd:*:22:
 smmsp:*:25:
 _lp:*:26:
 guest:*:31:
-video:*:44:
+video:*:44:_windowserver
 realtime:*:47:
 idletime:*:48:
 bind:*:53:
@@ -29,6 +29,7 @@ dialer:*:68:
 network:*:69:
 audit:*:77:
 www:*:80:
+_windowserver:*:88:
 u2f:*:116:
 ntpd:*:123:
 _ypldap:*:160:
