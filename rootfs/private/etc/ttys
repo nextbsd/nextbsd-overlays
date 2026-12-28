@@ -32,7 +32,9 @@ console	none				unknown	off secure
 #
 # The screen's text console. NextBSD has one console and no virtual
 # terminals (nextbsd/nextbsd#1076): vt(4) keeps this single window, with no
-# ttyv1...N and no switching.
+# ttyv1...N and no switching. When the screen is the console, the login on it
+# runs on /dev/console (the "console" line above). The node keeps this name
+# so the screen can still be named when a serial port is the console.
 ttyv0	"/usr/libexec/getty Pc"		xterm	onifexists secure
 # Serial terminals
 # The 'dialup' keyword identifies dialin lines to login, fingerd etc.
